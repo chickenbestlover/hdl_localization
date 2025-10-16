@@ -41,6 +41,9 @@ include_directories(${PCL_INCLUDE_DIRS})
 link_directories(${PCL_LIBRARY_DIRS})
 add_definitions(${PCL_DEFINITIONS})
 
+find_package(Boost REQUIRED COMPONENTS filesystem system)
+include_directories(${Boost_INCLUDE_DIRS})
+
 message(STATUS "PCL_INCLUDE_DIRS:" ${PCL_INCLUDE_DIRS})
 message(STATUS "PCL_LIBRARY_DIRS:" ${PCL_LIBRARY_DIRS})
 message(STATUS "PCL_DEFINITIONS:" ${PCL_DEFINITIONS})
@@ -64,9 +67,7 @@ generate_messages(DEPENDENCIES std_msgs geometry_msgs)
 ###################################
 catkin_package(
   INCLUDE_DIRS include
-#  LIBRARIES hdl_scan_matching_odometry
-#  CATKIN_DEPENDS pcl_ros roscpp sensor_msgs
-#  DEPENDS system_lib
+  LIBRARIES hdl_localization_core hdl_localization_nodelet globalmap_server_nodelet
 )
 
 ###########
@@ -77,14 +78,27 @@ include_directories(
   ${catkin_INCLUDE_DIRS}
 )
 
+# core library
+add_library(hdl_localization_core
+  src/hdl_localization/pose_estimator.cpp
+  src/hdl_localization/registration.cpp
+)
+target_link_libraries(hdl_localization_core
+  ${catkin_LIBRARIES}
+  ${PCL_LIBRARIES}
+  ${Boost_LIBRARIES}
+)
+add_dependencies(hdl_localization_core ${PROJECT_NAME}_gencpp)
+
 # nodelets
 add_library(hdl_localization_nodelet
-  src/hdl_localization/pose_estimator.cpp
   apps/hdl_localization_nodelet.cpp
 )
 target_link_libraries(hdl_localization_nodelet
+  hdl_localization_core
   ${catkin_LIBRARIES}
   ${PCL_LIBRARIES}
+  ${Boost_LIBRARIES}
 )
 add_dependencies(hdl_localization_nodelet ${PROJECT_NAME}_gencpp)
 
@@ -93,5 +107,17 @@ add_library(globalmap_server_nodelet apps/globalmap_server_nodelet.cpp)
 target_link_libraries(globalmap_server_nodelet
   ${catkin_LIBRARIES}
   ${PCL_LIBRARIES}
+  ${Boost_LIBRARIES}
 )
+
+add_executable(hdl_localization_offline
+  apps/offline_localization.cpp
+)
+target_link_libraries(hdl_localization_offline
+  hdl_localization_core
+  ${catkin_LIBRARIES}
+  ${PCL_LIBRARIES}
+  ${Boost_LIBRARIES}
+)
+add_dependencies(hdl_localization_offline ${PROJECT_NAME}_gencpp)
 
